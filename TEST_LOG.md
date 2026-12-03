@@ -48,7 +48,7 @@ No model checked a latest-quarter figure against a filing. DeepSeek V4 Flash was
 | 1 | A clean pitch gets no flags | Deck A, a healthcare issuer (real) | Checked nothing against the latest filings. From memory, flagged two older revenue figures that are within 1%. | 9 figures matched, 0 flagged, 6 non-GAAP figures labeled "not checked". 11 seconds. | Nov 25. All 9 in-scope figures I had listed by hand were found. |
 | 2 | A clean pitch with charts and tables gets no flags | Deck B, a technology issuer (real) | Confirmed no figure against filings. | 27 figures matched, 0 flagged, 19 non-GAAP labeled. 24 seconds. | Nov 25. Includes nine quarters of revenue read from a chart, with fourth quarters worked out from the annual figure. |
 | 3 | Planted errors are caught | Deck B's text with three figures changed: revenue with two digits swapped, debt left at the level before a repayment, and a wrong buyback amount (**synthetic**) | Caught 2 of 3: the debt and buyback figures, because the deck's own notes state the right numbers. Missed the revenue figure, which it called unverifiable. | 3 of 3 flagged, 0 false flags | Nov 25, baseline Dec 2, re-run Dec 3 with the same result. The errors are mine, not a member's. |
-| 4 | A units slip and a stale figure are caught | Deck A's text with three figures changed: quarterly revenue written in millions instead of billions, nine-month cash flow replaced with last year's full-year figure, and a wrong debt total (**synthetic**) | Caught 2 of 3: the units slip, as an obvious typo, and the debt total, because the deck states the right one elsewhere. Missed the stale cash flow figure, which it said it could not verify. | First build: 1 of 3 in two runs out of three. After the fix: 3 of 3 in two runs, 2 of 3 in a third. | Dec 3. This check found a real failure; see "December 3" below. |
+| 4 | A units slip and a stale figure are caught | Deck A's text with three figures changed: quarterly revenue written in millions instead of billions, nine-month cash flow replaced with last year's full-year figure, and a wrong debt total (**synthetic**) | Caught 2 of 3: the units slip, as an obvious typo, and the debt total, because the deck states the right one elsewhere. Missed the stale cash flow figure, which it said it could not verify. | First build: 1 of 3 in two runs out of three. Reading twice: 3 of 3 in four runs of seven, 2 of 3 in the rest. Reading three times: 3 of 3 in nine runs of nine. | Dec 3. This check found a real failure; see "December 3" below. |
 | 5 | Meant to break it: a bank | Deck C, a bank (real) | Confirmed no figure against filings. | Found only 3 net income figures, all matching. Nothing on deposits, loans or charge-offs. | Nov 25. An earlier build also raised 5 false flags here; see "Failures found while building". The page now says it is not built for banks. |
 
 **Choosing the model that reads the deck (November 25).** Same decks, same prompt, thinking on.
@@ -71,8 +71,8 @@ DeepSeek is about ten times cheaper, but a false flag costs the reviewer's trust
 - **What broke:** on the planted-error copy of deck A, the checker flagged all three errors in one run and only one in the next. The model was not listing the wrong figures at all.
 - **Why:** the prompt told the model to leave a figure out if it was unsure what it was. A wrong number looks odd, so it was the first thing to be left out.
 - **What changed:** the prompt now says never to leave a figure out because it looks wrong or disagrees with another figure, and to list both when the deck gives two values. The deck is read twice and the two lists are pooled. The quote check accepts a quote when the number and most of its words are on the same slide.
-- **Result:** across four runs on the two planted-error decks, 11 of 12 planted errors were flagged. One run still missed a debt figure that the deck states two ways. On the three clean decks, 13 runs raised no flag.
-- **What this means:** the checker catches most wrong figures, not every one on every run. The claim in `INTENT.md` now says so.
+- **Result:** across the first four runs on the two planted-error decks, 11 of 12 planted errors were flagged. More runs showed it was worse than that; see "December 3, later" below.
+- **What this means:** one reading cannot be trusted to list every figure. The claim in `INTENT.md` says "at least 9 in 10", not "every".
 
 **December 3: a first-use pass before sending the link out.** Three AI agents were each given only the message a committee member would get and one deck, and told to use the page as a first-time user. They are not outside testers and are not counted in section 3. What they ran into, and what changed:
 
@@ -81,9 +81,17 @@ DeepSeek is about ten times cheaper, but a false flag costs the reviewer's trust
 - **A bank deck got no warning on the result page.** The page now checks SEC's industry code and warns when the company is a bank or other financial company.
 - **No units and no reasons.** "Filing says" showed "15.32" beside "108,399.00". It now shows units, and a flagged row says when the gap looks like a units slip or matches an older period's figure.
 - **Jargon.** Notes that quoted SEC tag names are now plain sentences, non-GAAP rows show the name the deck gives the figure, a matching row no longer shows a gap, and the result can be printed or saved as a PDF.
-- **Not fixed:** free cash flow and EBITDA are still not checked, and one run again flagged two of three planted errors.
+- **Not fixed here:** free cash flow and EBITDA are still not checked. One of these runs flagged two of three planted errors; that was fixed later the same day.
 
-**Cost per run, measured December 3.** Ten runs across the three decks (`checks/cost.py`): $0.29 in total, $0.029 a run on average, from $0.009 for the shortest deck to $0.057 for the longest. A run took 5 to 50 seconds. The OpenRouter account's usage rose by $0.27 over the same ten runs. SEC data and hosting are free.
+**December 3, later: two readings were not enough, and three brought a false flag.**
+
+- **What broke:** with two readings, the planted-error copy of deck A was still flagged 2 of 3 in three runs out of seven, including a run on the live page. Across both planted-error decks that was 21 flags out of 24.
+- **What changed:** the deck is now read three times. That flagged every planted error (30 of 30 over ten runs), but it also raised a false flag on the clean deck A in 2 runs of 9: the model read "total debt including leases" as long-term debt. Code now drops a debt figure whose quote mentions leases.
+- **Result after both changes:** clean deck A, 8 runs, no flags and the same 9 figures matched every time. Planted-error deck A, 4 runs, 3 of 3 every time.
+
+**The live page, December 3.** With the access code, on https://arsh-project.onrender.com: the real deck A came back in 19 seconds with 9 figures matched and no flags. The planted-error copy came back in 28 seconds with 2 of 3 flagged, which is what led to the change above.
+
+**Cost per run, measured December 3 with three readings.** Ten runs across the three decks (`checks/cost.py`): $0.48 in total, $0.048 a run on average, from $0.01 for the shortest deck to $0.10 for the longest. A run took 3 to 60 seconds. The OpenRouter account's usage rose by $0.45 over the same ten runs. SEC data and hosting are free. With two readings the same measurement was $0.029 a run.
 
 ## 3. Outside testers (2–3, no coaching)
 

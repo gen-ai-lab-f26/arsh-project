@@ -44,7 +44,7 @@ Baseline: a plain AI chat with the deck's text pasted in and no tools. The full 
 | 1. A clean real pitch gets no false flags, and its figures are confirmed against the latest filing | Fail: it could not see the latest filing | Pass: 9 figures confirmed, 0 flags |
 | 2. A clean real pitch with charts and tables | Fail: confirmed nothing | Pass: 27 figures confirmed, 0 flags |
 | 3. Three planted errors in deck 2 (synthetic) | Caught 2 of 3 | Pass: 3 of 3 |
-| 4. A units slip, a stale figure and a wrong total planted in deck 1 (synthetic) | Caught 2 of 3 | Mostly: 3 of 3 in two runs, 2 of 3 in a third |
+| 4. A units slip, a stale figure and a wrong total planted in deck 1 (synthetic) | Caught 2 of 3 | Pass: 3 of 3 in nine runs of nine, after two rounds of fixes |
 | 5. Meant to break it: a bank | Fail: confirmed nothing | Fail: found only net income; it is not built for banks and says so |
 
 ### Outside testers
@@ -57,9 +57,9 @@ Baseline: a plain AI chat with the deck's text pasted in and no tools. The full 
 
 ## What it costs
 
-**Per run:** $0.029, measured by running it ten times across three real decks on December 3 and dividing the total ($0.29) by ten.
+**Per run:** $0.048, measured by running it ten times across three real decks on December 3 and dividing the total ($0.48) by ten.
 
-**At 50 users:** about $6 a month. That is $0.029 a run × 4 runs a month × 50 users, plus $0 for hosting on a free tier.
+**At 50 users:** about $10 a month. That is $0.048 a run × 4 runs a month × 50 users, plus $0 for hosting on a free tier.
 
 ## Our call
 
@@ -89,7 +89,7 @@ So the first claim covered two checks: figures against filings, and the deck aga
 
 ### Build studio · December 1
 
-**What changed (December 3).** A check with planted errors found a real failure: the tool flagged all three errors in one run and only one in the next, because the prompt told the model to leave out anything it was unsure of, and a wrong number looks unsure. The prompt now says never to skip a figure that looks wrong, and the deck is read twice. Planted errors are now flagged 11 times out of 12. I also measured the cost: 2.9 cents a run.
+**What changed (December 3).** A check with planted errors found a real failure: the tool flagged all three errors in one run and only one in the next, because the prompt told the model to leave out anything it was unsure of, and a wrong number looks unsure. The prompt now says never to skip a figure that looks wrong, and the deck is read three times. Two readings still missed one planted error in some runs; three flagged all of them in ten runs out of ten. Three readings also raised one false flag on a clean deck, fixed with a rule in code. I measured the cost: 4.8 cents a run. A first-use pass of the page led to an empty date field, units on every figure, a warning for banks and a reason beside each flag.
 
 **What outside testers found.** [No outside tester has used it yet.]
 

@@ -5,7 +5,7 @@ Needs Playwright and Google Chrome:  python slides/make_pdf.py slides docs/slide
 import json, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-root = Path(sys.argv[1]); out = sys.argv[2]
+root = Path(sys.argv[1]).resolve(); out = sys.argv[2]
 deck = json.loads((root / "deck.json").read_text())
 css = (root / "deck.css").read_text()
 slides = "\n".join((root / f"slides/{sid}.html").read_text() for sid in deck["order"])

@@ -66,9 +66,10 @@ Answer with JSON only, in this shape: {{"claims": [ ... ]}}
 # figures (cash plus investments as cash, bank dividends as operating cash
 # flow), which become false flags. Tested November 25; see TEST_LOG.md.
 EFFORT = "low"
-# One reading of a deck skipped planted errors that the next reading listed
-# (December 3; see TEST_LOG.md), so every deck is read this many times.
-PASSES = 2
+# One reading of a deck can skip a figure that the next reading lists. With two
+# readings, planted errors were flagged 21 times out of 24; with three, 18 out
+# of 18 (December 3; see TEST_LOG.md). The readings run at the same time.
+PASSES = 3
 PERIOD_TYPES = {"FY", "Q", "YTD", "LTM", "POINT"}
 SCALES = {"bn": 1e9, "m": 1e6, "k": 1e3, "one": 1.0}
 
@@ -151,6 +152,8 @@ def _problem(item: object, blocks: list[str]) -> str:
     lowered = quote.lower()
     if item["metric"] == "cash" and re.search(r"invest|securit", lowered):
         return "cash plus investments is not cash and equivalents"
+    if item["metric"] == "debt" and "lease" in lowered:
+        return "debt including leases is a different total from long-term debt"
     if item["metric"] != "non_gaap" and "parent" in lowered:
         return "a parent-only figure, not the whole company"
     if item["metric"] != "non_gaap" and re.search(r"adjusted|non-gaap", lowered):
