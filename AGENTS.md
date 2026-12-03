@@ -13,7 +13,7 @@ Your agent reads this file first. Keep it short and current.
 
 - **Install:** `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`
 - **Run:** `uvicorn app:app --reload` serves the page at http://127.0.0.1:8000. `python -m pitchcheck.sec --cik 64803` prints one issuer's filing figures; a ticker works in place of `--cik` once `SEC_USER_AGENT` is set in `.env`.
-- **Check:** `python checks/check_sec.py`. `python checks/run_deck.py <deck> <ticker> <date>` runs the checker on one deck and `python checks/baseline.py <deck>` runs the plain-chat baseline; each costs one to two cents, so ask before running many.
+- **Check:** `python checks/check_sec.py` and `python checks/check_page.py` (neither calls a model). `python checks/run_deck.py <deck> <ticker> <date>` runs the checker on one deck and `python checks/baseline.py <deck>` runs the plain-chat baseline; each costs one to two cents, so ask before running many.
 
 ## Rules
 

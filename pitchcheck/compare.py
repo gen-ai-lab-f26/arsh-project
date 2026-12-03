@@ -54,6 +54,7 @@ def check_claims(claims: list[dict], cik: int, facts: dict, as_of: str | None) -
             "label": str(claim.get("label") or ""),
             "unit": {"bn": "bn", "m": "m", "k": "k", "one": ""}[claim["scale"]],
             "hint": "",
+            "tag": "",
             "quote": claim.get("quote", ""),
             "slide": claim.get("slide"),
             "filing_value": None,
@@ -83,6 +84,14 @@ def check_claims(claims: list[dict], cik: int, facts: dict, as_of: str | None) -
         row["status"] = "matches" if abs(pitch_value - fig.value) <= slack else "differs"
         row["sources"] = fig.sources
         row["note"] = fig.note
+        if "worked out" in fig.note:
+            row["tag"] = "Derived"
+        elif fig.period == "LTM" and len(fig.sources) > 1:
+            row["tag"] = "LTM, built from three filed figures"
+        if claim["metric"] == "debt":
+            row["note"] = (row["note"] + " " if row["note"] else "") + (
+                "Filings carry debt at book value, which can sit a little below face value."
+            )
         if row["status"] == "differs":
             row["hint"] = _hint(claim, pitch_value, fig, slack, cik, facts, as_of)
         rows.append(row)
