@@ -25,6 +25,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT / ".cache" / "sec"
+TICKERS_FILE = Path(__file__).resolve().parent / "tickers.json"  # SEC's list, Nov 2026
 CACHE_HOURS = 24
 DEFAULT_USER_AGENT = "pitchcheck-class-project/0.1"
 
@@ -142,11 +143,17 @@ def _fetch_json(url: str, cache_name: str) -> dict:
             return json.loads(cache_file.read_text())
 
     load_env()
-    response = requests.get(
-        url,
-        headers={"User-Agent": os.environ.get("SEC_USER_AGENT", DEFAULT_USER_AGENT)},
-        timeout=30,
-    )
+    # SEC rate-limits by address, and a shared host can be over the limit
+    # through no fault of ours, so wait and try again before giving up.
+    for wait in (0, 2, 5):
+        time.sleep(wait)
+        response = requests.get(
+            url,
+            headers={"User-Agent": os.environ.get("SEC_USER_AGENT", DEFAULT_USER_AGENT)},
+            timeout=30,
+        )
+        if response.status_code not in (429, 500, 502, 503):
+            break
     response.raise_for_status()
     time.sleep(0.2)  # SEC asks automated clients to stay under 10 requests a second
 
@@ -156,7 +163,15 @@ def _fetch_json(url: str, cache_name: str) -> dict:
 
 
 def ticker_to_cik(ticker: str) -> int:
-    """Look up an issuer's SEC number (CIK). Raises LookupError if it can't."""
+    """Look up an issuer's SEC number (CIK). Raises LookupError if it can't.
+
+    A copy of SEC's ticker list ships with the app, so the common case needs
+    no request. SEC's live list is only asked for a ticker the copy lacks.
+    """
+    wanted = ticker.strip().upper()
+    bundled = json.loads(TICKERS_FILE.read_text()) if TICKERS_FILE.exists() else {}
+    if wanted in bundled:
+        return int(bundled[wanted])
     try:
         listing = _fetch_json(
             "https://www.sec.gov/files/company_tickers.json", "company_tickers.json"
@@ -169,11 +184,12 @@ def ticker_to_cik(ticker: str) -> int:
                 "or pass the issuer's SEC number with --cik."
             ) from error
         raise
-    wanted = ticker.strip().upper()
     for row in listing.values():
         if row["ticker"].upper() == wanted:
             return int(row["cik_str"])
-    raise LookupError(f"No SEC filer found for ticker {ticker!r}")
+    raise LookupError(
+        f"No SEC filer found for ticker {ticker!r}. Enter the stock ticker, not the company name."
+    )
 
 
 def company_facts(cik: int) -> dict:

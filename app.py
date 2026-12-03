@@ -218,6 +218,8 @@ async def check(
         cik, facts = load_issuer(ticker=ticker)
     except LookupError as error:
         return page(form(str(error)))
+    except Exception:
+        return page(form("SEC is not answering right now. Wait a minute and try again."))
     try:
         found = extract_claims(text)
     except Exception:
