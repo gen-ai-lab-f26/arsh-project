@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 from pitchcheck.llm import chat
 
@@ -33,8 +34,13 @@ List a figure only if it is one of these metrics:
 
 Leave out everything else: prices, yields, spreads, ratings, ratios, margins, \
 growth rates, segment or product figures, guidance, forecasts, peers, and the \
-fund's own position. If you cannot tell for sure which metric a number is, or \
-which period it covers, leave it out.
+fund's own position. If you cannot tell which metric a number is, or which \
+period it covers, leave it out.
+
+Never leave a figure out because it looks wrong, has odd units, or disagrees \
+with another figure in the pitch. Those are the ones that matter most. If the \
+pitch gives two different values for the same thing, list both. Copy the units \
+exactly as written, even if they look like a typo.
 
 For each figure give:
 - "metric": one of the names above
@@ -58,6 +64,9 @@ Answer with JSON only, in this shape: {{"claims": [ ... ]}}
 # figures (cash plus investments as cash, bank dividends as operating cash
 # flow), which become false flags. Tested November 25; see TEST_LOG.md.
 EFFORT = "low"
+# One reading of a deck skipped planted errors that the next reading listed
+# (December 3; see TEST_LOG.md), so every deck is read this many times.
+PASSES = 2
 PERIOD_TYPES = {"FY", "Q", "YTD", "LTM", "POINT"}
 SCALES = {"bn": 1e9, "m": 1e6, "k": 1e3, "one": 1.0}
 
@@ -67,35 +76,56 @@ def _squash(text: str) -> str:
     return re.sub(r"[^a-z0-9.]", "", text.lower())
 
 
-def extract_claims(deck_text: str, model: str | None = None) -> dict:
-    """Returns the claims that passed the checks, the ones dropped, and usage."""
+def extract_claims(deck_text: str, model: str | None = None, passes: int = PASSES) -> dict:
+    """Returns the claims that passed the checks, the ones dropped, and usage.
+
+    The model is asked more than once and the answers are pooled, because one
+    reading can skip a figure that the next one lists.
+    """
     prompt = PROMPT.format(
         metrics="\n".join(f"- {name}: {meaning}" for name, meaning in METRICS.items()),
         deck=deck_text,
     )
     kwargs = {"model": model} if model else {}
-    result = chat(prompt, json_mode=True, effort=EFFORT, **kwargs)
-    raw = result["text"].strip()
-    raw = re.sub(r"^```(?:json)?|```$", "", raw, flags=re.MULTILINE).strip()
-    try:
-        items = json.loads(raw).get("claims", [])
-    except (json.JSONDecodeError, AttributeError) as error:
-        raise RuntimeError("The model's answer was not valid JSON.") from error
+    with ThreadPoolExecutor(max_workers=passes) as pool:
+        results = list(
+            pool.map(lambda _: chat(prompt, json_mode=True, effort=EFFORT, **kwargs), range(passes))
+        )
 
     # One block per slide or page, so a quote has to come from one place.
     blocks = [_squash(block) for block in re.split(r"--- (?:Slide|Page) \d+ ---", deck_text)]
-    kept, dropped, seen = [], [], set()
-    for item in items if isinstance(items, list) else []:
-        reason = _problem(item, blocks)
-        if reason:
-            dropped.append({"claim": item, "reason": reason})
+    kept, dropped, seen, unreadable = [], [], set(), 0
+    for result in results:
+        raw = re.sub(r"^```(?:json)?|```$", "", result["text"].strip(), flags=re.MULTILINE).strip()
+        try:
+            items = json.loads(raw).get("claims", [])
+        except (json.JSONDecodeError, AttributeError):
+            unreadable += 1
             continue
-        key = (item["metric"], item["period_type"], item["period_end"], float(item["value"]), item["scale"])
-        if key in seen:
-            continue
-        seen.add(key)
-        kept.append(item)
-    return {"claims": kept, "dropped": dropped, "model": result["model"], "usage": result["usage"]}
+        for item in items if isinstance(items, list) else []:
+            reason = _problem(item, blocks)
+            if reason:
+                if not any(d["claim"] == item for d in dropped):
+                    dropped.append({"claim": item, "reason": reason})
+                continue
+            key = (
+                item["metric"], item["period_type"], item["period_end"],
+                float(item["value"]), item["scale"],
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            kept.append(item)
+    if unreadable == len(results):
+        raise RuntimeError("The model's answer was not valid JSON.")
+
+    usage = {
+        "cost": sum(float(r["usage"].get("cost") or 0) for r in results),
+        "prompt_tokens": sum(int(r["usage"].get("prompt_tokens") or 0) for r in results),
+        "completion_tokens": sum(int(r["usage"].get("completion_tokens") or 0) for r in results),
+        "calls": len(results),
+    }
+    return {"claims": kept, "dropped": dropped, "model": results[0]["model"], "usage": usage}
 
 
 def _problem(item: object, blocks: list[str]) -> str:
@@ -126,12 +156,17 @@ def _problem(item: object, blocks: list[str]) -> str:
     digits = re.sub(r"[^0-9.]", "", str(item.get("as_written", ""))).strip(".")
     if not digits or digits not in _squash(quote):
         return "the number is not in the quote"
-    # A quote from a table row often skips columns ("Revenue | 6.80"), so each
-    # piece has to appear on the same slide rather than the quote as a whole.
-    pieces = [_squash(piece) for piece in re.split(r"\||…|\.\.\.", quote)]
-    pieces = [piece for piece in pieces if piece]
-    if not pieces or len("".join(pieces)) < 4:
+    # The model does not always copy a quote exactly: it skips table columns
+    # or joins a big-number callout to its caption. So the test is that the
+    # number and most of the quote's words sit on the same slide.
+    words = [w for w in (_squash(w) for w in re.split(r"[\s|…]+", quote)) if len(w) > 3]
+    words = [w for w in words if w != digits]
+    if not words:
         return "the quote is too short"
-    if not any(all(piece in block for piece in pieces) for block in blocks):
+
+    def on(block: str) -> bool:
+        return digits in block and sum(w in block for w in words) >= 0.6 * len(words)
+
+    if not any(on(block) for block in blocks):
         return "the quote is not in the deck"
     return ""

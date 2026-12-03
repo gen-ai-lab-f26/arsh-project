@@ -7,7 +7,7 @@ Log as you go. A check you ran beats a check you planned. Never invent a result,
 *The easy option your product has to beat: doing it by hand, or pasting it into a plain AI chat.*
 
 - **Baseline we used:** A plain AI chat. The deck's text is pasted in with one fixed prompt asking it to list (1) figures that do not match the company's latest SEC filings and (2) numbers the pitch states two different ways. No tools, no SEC data. The prompt is in `checks/baseline.py`.
-- **Model or tool:** run on five models through OpenRouter, temperature 0 (see the comparison below). PitchCheck itself now uses `google/gemini-3.8-flash`; the baseline on that model has been run on deck B only so far. The first runs used `anthropic/claude-sonnet-5.5`; the results table below is from those runs, and the model comparison under it shows the switch.
+- **Model or tool:** run on five models through OpenRouter, temperature 0 (see the comparison below). PitchCheck itself uses `google/gemini-3.8-flash`, and the baseline has been run on that model for every deck, including the two with planted errors (December 2). The first runs used `anthropic/claude-sonnet-5.5`; the results table below is from those runs, and the model comparison under it shows the switch.
 
 **What counts, written down before the first run (November 25):**
 
@@ -47,8 +47,8 @@ No model checked a latest-quarter figure against a filing. DeepSeek V4 Flash was
 | --- | --- | --- | --- | --- | --- |
 | 1 | A clean pitch gets no flags | Deck A, a healthcare issuer (real) | Checked nothing against the latest filings. From memory, flagged two older revenue figures that are within 1%. | 9 figures matched, 0 flagged, 6 non-GAAP figures labeled "not checked". 11 seconds. | Nov 25. All 9 in-scope figures I had listed by hand were found. |
 | 2 | A clean pitch with charts and tables gets no flags | Deck B, a technology issuer (real) | Confirmed no figure against filings. | 27 figures matched, 0 flagged, 19 non-GAAP labeled. 24 seconds. | Nov 25. Includes nine quarters of revenue read from a chart, with fourth quarters worked out from the annual figure. |
-| 3 | Planted errors are caught | Deck B's text with three figures changed: revenue with two digits swapped, debt left at the level before a repayment, and a wrong buyback amount (**synthetic**) | Not run yet | 3 of 3 flagged, 0 false flags | Nov 25. The errors are mine, not a member's. |
-| 4 | [A units slip, such as millions written as billions] | | | | Not run yet |
+| 3 | Planted errors are caught | Deck B's text with three figures changed: revenue with two digits swapped, debt left at the level before a repayment, and a wrong buyback amount (**synthetic**) | Caught 2 of 3: the debt and buyback figures, because the deck's own notes state the right numbers. Missed the revenue figure, which it called unverifiable. | 3 of 3 flagged, 0 false flags | Nov 25, baseline Dec 2, re-run Dec 3 with the same result. The errors are mine, not a member's. |
+| 4 | A units slip and a stale figure are caught | Deck A's text with three figures changed: quarterly revenue written in millions instead of billions, nine-month cash flow replaced with last year's full-year figure, and a wrong debt total (**synthetic**) | Caught 2 of 3: the units slip, as an obvious typo, and the debt total, because the deck states the right one elsewhere. Missed the stale cash flow figure, which it said it could not verify. | First build: 1 of 3 in two runs out of three. After the fix: 3 of 3 in two runs, 2 of 3 in a third. | Dec 3. This check found a real failure; see "December 3" below. |
 | 5 | Meant to break it: a bank | Deck C, a bank (real) | Confirmed no figure against filings. | Found only 3 net income figures, all matching. Nothing on deposits, loans or charge-offs. | Nov 25. An earlier build also raised 5 false flags here; see "Failures found while building". The page now says it is not built for banks. |
 
 **Choosing the model that reads the deck (November 25).** Same decks, same prompt, thinking on.
@@ -65,6 +65,16 @@ DeepSeek is about ten times cheaper, but a false flag costs the reviewer's trust
 - **Look-alike figures.** With thinking turned off to save time, the model labeled "cash and investments" as cash, and a bank's dividends from its subsidiary as operating cash flow. That produced 1, 4 and 5 false flags on the three decks. Fix: thinking stays on, and code now drops a cash figure whose quote mentions investments and any figure whose quote says "parent".
 - **Table quotes.** The first build threw out 9 correct figures on deck B because the model quoted a table row with columns skipped, and the quote check wanted the exact run of text. Fix: each piece of the quote has to appear on the same slide.
 - **Quarterly cash flow.** A third-quarter buyback figure came back "not found" because cash flow statements report year to date only. Fix: the quarter is worked out as this year to date minus the one before, and the row says so.
+
+**December 3: planted errors were being skipped.**
+
+- **What broke:** on the planted-error copy of deck A, the checker flagged all three errors in one run and only one in the next. The model was not listing the wrong figures at all.
+- **Why:** the prompt told the model to leave a figure out if it was unsure what it was. A wrong number looks odd, so it was the first thing to be left out.
+- **What changed:** the prompt now says never to leave a figure out because it looks wrong or disagrees with another figure, and to list both when the deck gives two values. The deck is read twice and the two lists are pooled. The quote check accepts a quote when the number and most of its words are on the same slide.
+- **Result:** across four runs on the two planted-error decks, 11 of 12 planted errors were flagged. One run still missed a debt figure that the deck states two ways. On the three clean decks, 13 runs raised no flag.
+- **What this means:** the checker catches most wrong figures, not every one on every run. The claim in `INTENT.md` now says so.
+
+**Cost per run, measured December 3.** Ten runs across the three decks (`checks/cost.py`): $0.29 in total, $0.029 a run on average, from $0.009 for the shortest deck to $0.057 for the longest. A run took 5 to 50 seconds. The OpenRouter account's usage rose by $0.27 over the same ten runs. SEC data and hosting are free.
 
 ## 3. Outside testers (2–3, no coaching)
 
@@ -93,4 +103,5 @@ Found while building the SEC lookup (November 25):
 - **Current portion of debt.** If an issuer reports no current portion at a date, it is counted as zero and the figure's note says so. An issuer that files it under a tag the lookup does not know would be undercounted.
 - **Banks.** The lookup finds a bank's net income but has nothing for deposits, loans or charge-offs, and "revenue" and "cash" mean little for a bank.
 - **Capital spending** was dropped: issuers tag it too differently to trust one figure.
+- **Not every run lists every figure.** The model that reads the deck can skip a figure on one run and list it on the next. Reading twice helps but does not remove it.
 - **Vendor definitions.** A pitch built on a data vendor's revenue ran 0.3% to 0.6% under the filings in all four periods checked, which is under the 1% line but systematic.
