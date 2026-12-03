@@ -23,7 +23,7 @@ PitchCheck checks the numbers in a bond pitch against the issuer's SEC filings b
 
 The screenshot shows my own pitch with three errors I planted to test the tool. They are synthetic.
 
-[Watch the 90-second demo video](demo.mp4). It runs the real pitch first, then the copy with planted errors. · [Slides and demo plan](https://github.com/gen-ai-lab-f26/arsh-project/blob/main/DEMO.md)
+[Watch the 90-second demo video](demo.mp4). It runs the real pitch first, then the copy with planted errors. · [Slides (PDF)](slides.pdf) · [Demo plan](https://github.com/gen-ai-lab-f26/arsh-project/blob/main/DEMO.md)
 
 ## How it works
 

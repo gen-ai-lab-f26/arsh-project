@@ -34,3 +34,6 @@ build/
 out/
 .DS_Store
 *.log
+
+# Scratch file made while building the slides PDF
+slides/print.html
