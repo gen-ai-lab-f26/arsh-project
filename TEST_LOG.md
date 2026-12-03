@@ -99,16 +99,22 @@ DeepSeek is about ten times cheaper, but a false flag costs the reviewer's trust
 
 | Tester (role, not name) | Date | What they tried | Where they got stuck | What we changed |
 | --- | --- | --- | --- | --- |
-| | | | | |
-| | | | | |
-| | | | | |
+| Trader on the fund | Dec 3 | A single-issuer technology deck. Uploaded it, typed the ticker and the pitch date, pressed Check. | Could not tell at a glance which rows were ordinary credit conventions (face value against book value of debt, a trailing-twelve-month sum) and which were real errors. Said that if the two share a bucket, people will tune out the flags. | Debt rows now explain book value against face value. Figures the tool works out itself carry an "LTM" or "Derived" tag. |
+| Risk manager on the fund | Dec 3 | A relative-value deck on two power and utility issuers. Had to upload the same file twice, once per ticker. | Could not tell whether the tool kept to the right issuer's slides. The deck is mostly bond terms, so few figures matched and the result looked more alarming than the pitch deserved. Wanted the result page to confirm the filing cutoff date. | The summary now states the cutoff date and tells a sparse deck that a short table is normal. The upload page says one company per run. Decks about two issuers are still not supported. |
+| IC member | Dec 3 | A high-yield software deck that mixes quarterly and full-year figures. | Wanted each line to say which filing it was checked against. Worried that the figures the credit view rests on (adjusted EBITDA, free cash flow, leverage ratios) drop out quietly, so someone could assume the tool signed off on them. | A "Checked against" column names the 10-Q or 10-K for every row. A "Not checked. Look at these yourself" box now sits right under the summary. |
+
+All three found the upload form quick. Their shared asks were the source filing and cutoff date beside every line, a tag for figures the tool works out, more than one ticker per deck, and a clear list of what was not checked. The first, second and fourth are done. More than one ticker per deck is not.
+
+The notes above are the testers' written feedback as it reached me on December 3, shortened. Issuer names and figures are left out because this repo is public.
 
 ## 4. One real failure, and the fix
 
-- **What broke:**
-- **How we found it:**
-- **What we changed:**
-- **How we checked the fix:**
+- **What broke:** testers could not tell what a result covered. Nothing set apart the figures the tool read from the ones it worked out, each line's filing was only a link, the cutoff date sat in a sentence, and the figures it never checked simply were not there. A clean or short table could be read as a sign-off, or as a warning, when it was neither.
+- **How we found it:** the three testers in section 3, each on a different kind of deck, on December 3.
+- **What we changed:** the result page now states the filing cutoff in its summary, lists non-GAAP figures under "Not checked. Look at these yourself" right below it, names the filing in a "Checked against" column, tags trailing-twelve-month and derived figures, explains book value against face value on debt rows, and tells a deck with few checkable figures that a short table is normal.
+- **How we checked the fix:** `checks/check_page.py` builds the result page from a fixed list of claims, with no model, and checks 15 things about it, including each change above. All pass. The testers have not yet seen the new page.
+
+The failure I found myself, the tool skipping wrong numbers, is under "December 3" in section 2.
 
 ## 5. Known limits
 
@@ -121,4 +127,5 @@ Found while building the SEC lookup (November 25):
 - **Banks.** The lookup finds a bank's net income but has nothing for deposits, loans or charge-offs, and "revenue" and "cash" mean little for a bank.
 - **Capital spending** was dropped: issuers tag it too differently to trust one figure.
 - **Not every run lists every figure.** The model that reads the deck can skip a figure on one run and list it on the next. Reading twice helps but does not remove it.
+- **Two issuers in one deck.** The tool takes one ticker per run and cannot tell two issuers' figures apart. A tester had to upload a pair-trade deck twice.
 - **Vendor definitions.** A pitch built on a data vendor's revenue ran 0.3% to 0.6% under the filings in all four periods checked, which is under the 1% line but systematic.

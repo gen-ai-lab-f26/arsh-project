@@ -5,7 +5,7 @@
 
 PitchCheck checks the numbers in a bond pitch against the issuer's SEC filings before a student fund's investment committee votes on it.
 
-**Status, December 3:** the full version is online. It reads a deck, lists the figures it claims and compares each with the issuer's SEC filings. It needs an access code. No outside tester has used it yet.
+**Status, December 3:** the full version is online. It reads a deck, lists the figures it claims and compares each with the issuer's SEC filings. It needs an access code. Three fund members have tested it.
 
 [See it work](#see-it-work) · [Try it](https://arsh-project.onrender.com) · [Code](https://github.com/gen-ai-lab-f26/arsh-project)
 
@@ -49,11 +49,13 @@ Baseline: a plain AI chat with the deck's text pasted in and no tools. The full 
 
 ### Outside testers
 
-[What two or three people outside your team did when you handed it over without coaching, and where they got stuck.]
+Three fund members each ran a different kind of deck on December 3: a single-issuer technology deck, a relative-value deck on two power and utility issuers, and a high-yield software deck. All three found the upload quick. They got stuck on what the result meant: which filing each line was checked against, which figures the tool had worked out itself, and which figures it had never checked. The tester with the two-issuer deck had to upload it twice, once per ticker.
 
 ### What broke, and what we changed
 
-[One real failure, how you found it, and the fix.]
+**From the testers:** a clean or short result could be read as a sign-off, or as a warning, when it was neither. The result page now states the filing cutoff date, names the filing beside every figure, tags figures it works out, and lists what it did not check in a box under the summary.
+
+**From my own checks:** on a deck with three planted errors, the tool flagged all three in one run and one in the next. The prompt told the model to leave out anything it was unsure of, and a wrong number looks unsure. The prompt was changed and the deck is now read three times.
 
 ## What it costs
 
@@ -63,9 +65,9 @@ Baseline: a plain AI chat with the deck's text pasted in and no tools. The full 
 
 ## Our call
 
-**[Ready for real users / Needs another round / Stop here]**
+**Needs another round**
 
-[Two or three sentences on why, pointing to your evidence.]
+It does one thing a plain chat cannot: it confirms a deck's reported figures against the latest filing in about a minute, with a link for each, for about 5 cents. But every error it has caught is one I planted, it took three rounds of fixes to catch all of those, and it does not handle banks or decks about two issuers. It is safe as a second pair of eyes before a vote. A clean result is not proof that a deck is right.
 
 ## Build log
 
@@ -85,20 +87,20 @@ So the first claim covered two checks: figures against filings, and the deck aga
 
 **November 25.** I built the SEC lookup and the deck reader, then ran the baseline on two decks. A plain chat found the numbers stated two different ways, including the position size, but said it could not see filings newer than its training data. So I cut the deck-against-itself check and kept the one a chat cannot do.
 
-**What I learned in class.** [Add.]
-
 ### Build studio · December 1
 
 **What changed (December 3).** A check with planted errors found a real failure: the tool flagged all three errors in one run and only one in the next, because the prompt told the model to leave out anything it was unsure of, and a wrong number looks unsure. The prompt now says never to skip a figure that looks wrong, and the deck is read three times. Two readings still missed one planted error in some runs; three flagged all of them in ten runs out of ten. Three readings also raised one false flag on a clean deck, fixed with a rule in code. I measured the cost: 4.8 cents a run. A first-use pass of the page led to an empty date field, units on every figure, a warning for banks and a reason beside each flag.
 
-**What outside testers found.** [No outside tester has used it yet.]
+**What outside testers found.** Three fund members ran three different decks. The upload was easy; reading the result was not. They could not tell which filing a line was checked against or what had been left unchecked, so I rebuilt the result page around those two questions. One tester's deck covered two issuers, which the tool still cannot handle in one run.
 
 ### Final demo · December 8
 
-[What shipped, and what you would do next.]
+**What ships.** A live page that reads a .pptx or .pdf pitch, lists its revenue, income, cash flow, cash and debt figures, and checks each against the issuer's SEC filings as of the pitch date. Each row shows the deck's quote, the filing's number, the filing it came from and, when it differs, a likely reason.
+
+**What I would do next.** Handle decks about two issuers, check EBITDA and leverage against a stated definition, cover banks, and run it on every deck in the fund's drive to find out whether real pitches contain errors it can catch.
 
 ## Who did what
 
 Arsh Jain: everything (solo).
 
-Models and tools used: Claude Code as the coding agent, for the repo setup, the pitch sizing and the first draft of the brief. [Add the model the product runs on once it is chosen.]
+Models and tools used: Claude Code as the coding agent, for the repo setup, the pitch sizing and the first draft of the brief. The product runs on Google's Gemini 3.8 Flash through OpenRouter. Claude Sonnet 5.5, DeepSeek V4 Flash, GLM-5.3-Flash and MiMo-V2.6-Pro were tried in testing.

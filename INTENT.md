@@ -5,7 +5,7 @@
 ## 1. Who is it for?
 
 - **The person:** Members of the investment committee (IC) of the fixed income fund in NYU Stern's student-managed investment fund (MPSIF). About 10 people. Every member writes bond pitches and votes on the others'.
-- **How you'll reach them to test:** I am the fund's portfolio manager. I send the IC the link and each member runs their own pitch alone, with no coaching.
+- **How you'll reach them to test:** I am the fund's portfolio manager. I sent the IC the link on December 3, and three members each ran a deck on their own and wrote up what they found.
 
 ## 2. Their workflow today, and with your product
 
