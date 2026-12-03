@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hmac
 import os
+import re
 import tempfile
 from datetime import date
 from html import escape
@@ -23,7 +24,7 @@ from fastapi.responses import HTMLResponse
 from pitchcheck.compare import check_claims
 from pitchcheck.deck import read_deck
 from pitchcheck.extract import extract_claims
-from pitchcheck.sec import filing_figures, load_env, load_issuer
+from pitchcheck.sec import filing_figures, is_financial, load_env, load_issuer
 
 load_env()
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -41,7 +42,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums} .note{color:#666;font-s
 .box{background:#f5f5f5;border-left:4px solid #888;padding:.6rem .9rem;margin:1rem 0}
 .err{border-color:#b00020;background:#fdecee}
 tr.differs td{background:#fdecee} tr.matches td:first-child{color:#17692d}
-.q{color:#555;font-size:13px}
+.q{color:#555;font-size:13px} .hint{font-weight:600;margin:.2rem 0}
+.warn{border-color:#b45f06;background:#fff4e5}
+@media print{form,button,a[href='/']{display:none}}
 """
 
 
@@ -71,8 +74,10 @@ def form(error: str = "") -> str:
         "<input id='deck' name='deck' type='file' accept='.pptx,.pdf,.txt' required>"
         "<label for='ticker'>Issuer's stock ticker</label>"
         "<input id='ticker' name='ticker' placeholder='For example CVS' required>"
-        "<label for='as_of'>Date the pitch was written</label>"
-        f"<input id='as_of' name='as_of' type='date' value='{date.today().isoformat()}' required>"
+        "<div class='note'>The ticker, not the company name.</div>"
+        "<label for='as_of'>Date on the pitch (not today's date)</label>"
+        "<input id='as_of' name='as_of' type='date' required>"
+        "<div class='note'>Figures are compared with the filings that existed on this date.</div>"
         + (
             "<label for='code'>Access code</label><input id='code' name='code' type='password' required>"
             if need_code
@@ -100,8 +105,12 @@ METRIC_TEXT = {
 def results_table(rows: list[dict]) -> str:
     out = []
     for row in rows:
-        filing = "" if row["filing_value"] is None else f"{row['filing_value']:,.2f}"
-        diff = "" if row["difference"] is None else f"{row['difference']:+.1%}"
+        filing = "" if row["filing_value"] is None else f"${row['filing_value']:,.2f}{row['unit']}"
+        diff = f"{row['difference']:+.1%}" if row["status"] == "differs" and row["difference"] is not None else ""
+        name = METRIC_TEXT.get(row["metric"], row["metric"])
+        if row["label"] and row["label"].lower() != name.lower():
+            name = f"{escape(row['label'])}<div class='note'>{name}</div>"
+        hint = f"<div class='hint'>{escape(row['hint'])}</div>" if row["hint"] else ""
         links = " ".join(
             f"<a href='{escape(s.url)}' target='_blank' rel='noopener'>{escape(s.form)} "
             f"filed {escape(s.filed)}</a>"
@@ -111,12 +120,12 @@ def results_table(rows: list[dict]) -> str:
         css = row["status"].split()[0]
         out.append(
             f"<tr class='{css}'><td>{STATUS_TEXT[row['status']]}</td>"
-            f"<td>{METRIC_TEXT.get(row['metric'], row['metric'])}<div class='note'>"
+            f"<td>{name}<div class='note'>"
             f"{PERIOD_TEXT[row['period_type']]} {escape(row['period_end'])}</div></td>"
             f"<td class='n'>{escape(str(row['as_written']))}</td><td class='n'>{filing}</td>"
             f"<td class='n'>{diff}</td>"
             f"<td><div class='q'>Slide {escape(str(row['slide']))}: “{escape(row['quote'][:160])}”</div>"
-            f"{links}{note}</td></tr>"
+            f"{hint}{links}{note}</td></tr>"
         )
     return (
         "<table><tr><th>Status</th><th>Figure</th><th>Pitch says</th><th>Filing says</th>"
@@ -221,28 +230,49 @@ async def check(
     read_line = f"Read {sections} slides or pages."
     if pictures:
         read_line += f" {pictures} pictures were not read (logos count), so numbers inside images are not checked."
+    checked = counts["differs"] + counts["matches"]
     summary = (
-        f"Found {len(rows)} figures: {counts['differs']} differ from the filings, "
-        f"{counts['matches']} match, {counts['not found']} could not be found in the filings, "
-        f"and {counts['not a filing figure']} are non-GAAP measures that filings do not report."
+        f"Checked {checked} figures against the filings: {counts['differs']} differ and "
+        f"{counts['matches']} match. {counts['not found'] + counts['not a filing figure']} more "
+        f"were found but could not be checked ({counts['not found']} are not in the filings for "
+        f"that period, {counts['not a filing figure']} are non-GAAP measures such as EBITDA or "
+        "free cash flow)."
     )
-    dropped = ""
-    if found["dropped"]:
-        items = "".join(
-            f"<li>{escape(str(d['claim'].get('as_written', '')))}: {escape(d['reason'])}</li>"
-            for d in found["dropped"]
-            if isinstance(d["claim"], dict)
-        )
-        dropped = (
-            f"<details><summary>{len(found['dropped'])} figures were read but left out</summary>"
-            f"<ul>{items}</ul></details>"
-        )
+    caution = (
+        "No flags is not an all-clear. PitchCheck checks only revenue, income, cash flow, cash "
+        "and debt figures, and it can miss one."
+    )
+    bank = (
+        "<div class='box warn'>This company is a bank or other financial company. PitchCheck is "
+        "not built for these: it checks net income and little else. Deposits, loans, capital "
+        "and credit losses are not checked.</div>"
+        if is_financial(cik)
+        else ""
+    )
+    # Numbers the model listed that could not be tied to a slide. Leave out any
+    # that made it into the table from the other reading.
+    shown = {str(r["as_written"]) for r in rows}
+    loose = [
+        str(d["claim"].get("as_written", ""))
+        for d in found["dropped"]
+        if isinstance(d["claim"], dict) and re.search(r"\d", str(d["claim"].get("as_written", "")))
+    ]
+    loose = sorted({value for value in loose if value not in shown})
+    dropped = (
+        f"<p class='note'>{len(loose)} more numbers could not be tied to a slide and were not "
+        f"checked: {escape(', '.join(loose))}.</p>"
+        if loose
+        else ""
+    )
     return page(
         f"<h2>{escape(facts.get('entityName', ticker))}</h2>"
-        f"<div class='box'>{escape(summary)}</div>"
+        + bank
+        + f"<div class='box'>{escape(summary)} <b>{escape(caution)}</b></div>"
         f"<p>Compared with SEC filings made on or before {escape(as_of)}. A figure matches when "
         "it is within 1% of the filing or within the rounding of the number as written. "
-        "Look at each row marked \"differs\" and decide whether the pitch needs to change.</p>"
+        "Look at each row marked \"Differs\", open its filing link, and decide whether the "
+        "pitch needs to change. PitchCheck never changes your deck.</p>"
+        "<p><button onclick='window.print()'>Print or save as PDF</button></p>"
         + results_table(rows)
         + dropped
         + f"<p class='note'>{escape(read_line)}</p>"

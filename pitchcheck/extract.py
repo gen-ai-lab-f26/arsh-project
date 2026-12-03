@@ -44,6 +44,8 @@ exactly as written, even if they look like a typo.
 
 For each figure give:
 - "metric": one of the names above
+- "label": the name the pitch itself gives the figure, for example "Total \
+revenue" or "Free cash flow"
 - "period_type": "FY" (a full fiscal year), "Q" (one quarter), "YTD" (year to \
 date, such as nine months), "LTM" (trailing twelve months) or "POINT" (a \
 balance on one date, for cash and debt)

@@ -368,6 +368,17 @@ def load_issuer(ticker: str | None = None, cik: int | None = None) -> tuple[int,
         raise
 
 
+def is_financial(cik: int) -> bool:
+    """True when SEC classes the issuer as a bank, insurer or other financial company."""
+    try:
+        profile = _fetch_json(
+            f"https://data.sec.gov/submissions/CIK{cik:010d}.json", f"submissions_{cik:010d}.json"
+        )
+        return 6000 <= int(profile.get("sic") or 0) <= 6799
+    except Exception:  # the warning is a courtesy; never fail a check over it
+        return False
+
+
 def period_figure(
     cik: int, facts: dict, metric: str, kind: str, end: str, as_of: str | None = None
 ) -> Figure:
@@ -393,19 +404,22 @@ def period_figure(
                     missing.append(tag)
             if complete and sources:
                 note = (
-                    "Sum of " + " and ".join(s.tag for s in sources) + "."
+                    "The filing's long-term debt plus its current portion."
                     if len(sources) > 1
                     else ""
                 )
                 if missing:
                     note = (note + " " if note else "") + (
-                        f"{', '.join(missing)} not reported at this date, counted as zero."
+                        "The filing reports no current portion at this date, so it is counted as zero."
                     )
                 return Figure(
                     metric, label, "instant", None, sources[0].end,
                     sum(s.value for s in sources), sources, note,
                 )
-        return Figure(metric, label, "instant", end=end, note="No filing figure for this date.")
+        return Figure(
+            metric, label, "instant", end=end,
+            note="The filings have no figure for this date. Check the date, or look it up in the filing.",
+        )
 
     label, tags = DURATION_METRICS[metric]
     for tag in tags:
@@ -413,7 +427,10 @@ def period_figure(
         fig = _period_from_rows(cik, metric, label, tag, rows, kind, target)
         if fig is not None:
             return fig
-    return Figure(metric, label, kind, end=end, note="No filing figure for this period.")
+    return Figure(
+        metric, label, kind, end=end,
+        note="The filings have no figure for this period. Check the period, or look it up in the filing.",
+    )
 
 
 def _period_from_rows(

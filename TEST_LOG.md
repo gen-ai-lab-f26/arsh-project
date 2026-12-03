@@ -74,6 +74,15 @@ DeepSeek is about ten times cheaper, but a false flag costs the reviewer's trust
 - **Result:** across four runs on the two planted-error decks, 11 of 12 planted errors were flagged. One run still missed a debt figure that the deck states two ways. On the three clean decks, 13 runs raised no flag.
 - **What this means:** the checker catches most wrong figures, not every one on every run. The claim in `INTENT.md` now says so.
 
+**December 3: a first-use pass before sending the link out.** Three AI agents were each given only the message a committee member would get and one deck, and told to use the page as a first-time user. They are not outside testers and are not counted in section 3. What they ran into, and what changed:
+
+- **The date field was pre-filled with today.** Two of three submitted without changing it, so the deck was compared against the wrong day's filings. The field is now empty, required, and labeled "Date on the pitch (not today's date)".
+- **"0 differ" read like an all-clear.** The summary now says how many figures were checked and how many could not be, and that no flags is not an all-clear.
+- **A bank deck got no warning on the result page.** The page now checks SEC's industry code and warns when the company is a bank or other financial company.
+- **No units and no reasons.** "Filing says" showed "15.32" beside "108,399.00". It now shows units, and a flagged row says when the gap looks like a units slip or matches an older period's figure.
+- **Jargon.** Notes that quoted SEC tag names are now plain sentences, non-GAAP rows show the name the deck gives the figure, a matching row no longer shows a gap, and the result can be printed or saved as a PDF.
+- **Not fixed:** free cash flow and EBITDA are still not checked, and one run again flagged two of three planted errors.
+
 **Cost per run, measured December 3.** Ten runs across the three decks (`checks/cost.py`): $0.29 in total, $0.029 a run on average, from $0.009 for the shortest deck to $0.057 for the longest. A run took 5 to 50 seconds. The OpenRouter account's usage rose by $0.27 over the same ten runs. SEC data and hosting are free.
 
 ## 3. Outside testers (2–3, no coaching)
