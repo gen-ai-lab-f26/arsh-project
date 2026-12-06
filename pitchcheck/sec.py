@@ -81,6 +81,11 @@ INSTANT_METRICS = {
     ),
 }
 
+# Metrics whose tags name the same income-statement line, so figures filed
+# under different tags can be combined. An issuer can report interest expense
+# under one tag in its 10-K and another in its 10-Qs. Other metrics are never
+# pooled: their tags can mean different totals.
+POOLABLE = {"interest_expense"}
 STATEMENT_FORMS = {"10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "20-F/A", "40-F", "40-F/A"}
 ANNUAL_DAYS = (350, 380)
 QUARTER_DAYS = (80, 100)
@@ -232,6 +237,7 @@ def _rows(facts: dict, tag: str, as_of: str | None, duration: bool) -> list[dict
 
 
 def _source(cik: int, tag: str, row: dict) -> Source:
+    tag = row.get("_tag", tag)  # set when rows from several tags are pooled
     accession = row["accn"]
     folder = accession.replace("-", "")
     return Source(
@@ -244,6 +250,32 @@ def _source(cik: int, tag: str, row: dict) -> Source:
         accession=accession,
         url=f"https://www.sec.gov/Archives/edgar/data/{cik}/{folder}/",
     )
+
+
+def _pooled_rows(facts: dict, tags: list[str], as_of: str | None) -> list[dict]:
+    """One row per period across several tags, for a line an issuer filed under more than one.
+
+    Where two tags cover the same period, the tag with the newer data wins.
+    Each row remembers the tag it came from.
+    """
+    by_tag = {tag: _rows(facts, tag, as_of, duration=True) for tag in tags}
+    newest_first = sorted(
+        tags, key=lambda tag: max((r["end"] for r in by_tag[tag]), default=""), reverse=True
+    )
+    pooled: dict[tuple, dict] = {}
+    for tag in newest_first:
+        for row in by_tag[tag]:
+            pooled.setdefault((row["start"], row["end"]), {**row, "_tag": tag})
+    return list(pooled.values())
+
+
+def _say_if_pooled(fig: Figure) -> Figure:
+    if len({source.tag for source in fig.sources}) > 1:
+        fig.note = (fig.note + " " if fig.note else "") + (
+            "The issuer filed this line under two different labels in different filings; "
+            "both are used here."
+        )
+    return fig
 
 
 def _near(a: date, b: date) -> bool:
@@ -271,7 +303,17 @@ def _duration_figures(
         score = (max(r["end"] for r in rows), bool(ltm and ltm.found))
         if score > best_score:
             best, best_score = figures, score
-    return best or [Figure(metric, label, "LTM", note="No matching tag in SEC data.")]
+    if not best:
+        return [Figure(metric, label, "LTM", note="No matching tag in SEC data.")]
+    ltm = next((f for f in best if f.period == "LTM"), None)
+    if metric in POOLABLE and ltm is not None and not ltm.found:
+        pooled = _figures_for_tag(cik, metric, label, tags[0], _pooled_rows(facts, tags, as_of))
+        pooled_ltm = next((f for f in pooled if f.period == "LTM" and f.found), None)
+        if pooled_ltm is not None:
+            best[best.index(ltm)] = _say_if_pooled(pooled_ltm)
+            if not any(f.period == "FY" for f in best):
+                best[:0] = [f for f in pooled if f.period == "FY"]
+    return best
 
 
 def _figures_for_tag(
@@ -443,6 +485,11 @@ def period_figure(
         fig = _period_from_rows(cik, metric, label, tag, rows, kind, target)
         if fig is not None:
             return fig
+    if metric in POOLABLE:
+        rows = _pooled_rows(facts, tags, as_of)
+        fig = _period_from_rows(cik, metric, label, tags[0], rows, kind, target)
+        if fig is not None:
+            return _say_if_pooled(fig)
     return Figure(
         metric, label, kind, end=end,
         note="The filings have no figure for this period. Check the period, or look it up in the filing.",

@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from pitchcheck.sec import filing_figures, find  # noqa: E402
+from pitchcheck.sec import filing_figures, find, load_issuer, period_figure  # noqa: E402
 
 AS_OF = "2026-11-24"
 HEALTH_ISSUER = 64803  # CVS Health
@@ -69,9 +69,23 @@ def main() -> int:
     fig = find(results[TECH_ISSUER], "net_income", "FY")
     report(fig.sources[0].form == "10-K", "Net income FY cites the 10-K")
 
-    # When the tags do not line up, the answer is "not found", not a guess.
+    # This issuer files interest expense under one tag in its 10-K and another
+    # in its 10-Qs. The two are combined, and the figure says so.
     fig = find(results[TECH_ISSUER], "interest_expense", "LTM")
-    report(not fig.found and fig.note != "", "Interest expense LTM is 'not found' with a reason")
+    tags = {source.tag for source in fig.sources}
+    report(
+        fig.found and abs(fig.value / 1e6 - 14.8) < 0.06 and len(tags) == 2 and "two different labels" in fig.note,
+        f"Interest expense LTM is built across two tags and says so ({None if not fig.found else fig.value / 1e6})",
+    )
+
+    # A metric that is not on the list is never combined across tags.
+    fig = find(results[HEALTH_ISSUER], "revenue", "LTM")
+    report(len({source.tag for source in fig.sources}) == 1, "Revenue LTM comes from one tag")
+
+    # When the filings have nothing for a period, the answer is "not found", not a guess.
+    cik, facts = load_issuer(cik=TECH_ISSUER)
+    fig = period_figure(cik, facts, "interest_expense", "FY", "2031-12-31", AS_OF)
+    report(not fig.found and fig.note != "", "A period with no filing is 'not found' with a reason")
 
     # A figure older than the newest period says so.
     fig = find(results[HEALTH_ISSUER], "buybacks", "LTM")

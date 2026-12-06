@@ -122,7 +122,7 @@ The failure I found myself, the tool skipping wrong numbers, is under "December 
 
 Found while building the SEC lookup (November 25):
 
-- **Tag switches.** One issuer reports interest expense under one tag for the full year and another for the quarters, so its trailing-twelve-month interest comes back "not found".
+- **Tag switches.** One issuer reports interest expense under one tag in its 10-K and another in its 10-Qs, so its trailing-twelve-month interest came back "not found". Fixed December 6 for interest expense: the two tags are combined and the row says so. `checks/check_sec.py` checks the combined figure against one worked out by hand ($20.1m for the year, plus $10.4m for nine months, minus $15.7m for the same nine months a year earlier). Other metrics are still never combined across tags, because their tags can mean different totals, so a switch in one of those would still come back "not found".
 - **Current portion of debt.** If an issuer reports no current portion at a date, it is counted as zero and the figure's note says so. An issuer that files it under a tag the lookup does not know would be undercounted.
 - **Banks.** The lookup finds a bank's net income but has nothing for deposits, loans or charge-offs, and "revenue" and "cash" mean little for a bank.
 - **Capital spending** was dropped: issuers tag it too differently to trust one figure.
