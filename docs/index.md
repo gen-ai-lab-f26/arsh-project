@@ -1,13 +1,12 @@
 # PitchCheck
 
-<!-- This file is your Product Page. Replace everything in [brackets] with your own words.
-     Your page updates about a minute after you commit. Never put an API key here: this page is public. -->
-
 PitchCheck checks the numbers in a bond pitch against the issuer's SEC filings before a student fund's investment committee votes on it.
 
-**Status, December 3:** the full version is online. It reads a deck, lists the figures it claims and compares each with the issuer's SEC filings. It needs an access code. Three fund members have tested it.
+[See it work](#see-it-work) [Try it](https://arsh-project.onrender.com) [Code](https://github.com/gen-ai-lab-f26/arsh-project)
+{: .actions}
 
-[See it work](#see-it-work) · [Try it](https://arsh-project.onrender.com) · [Code](https://github.com/gen-ai-lab-f26/arsh-project)
+**Status, December 3:** the full version is online. It reads a deck, lists the figures it claims and compares each with the issuer's SEC filings. It needs an access code. Three fund members have tested it.
+{: .status}
 
 ## Who it's for
 
@@ -19,11 +18,21 @@ PitchCheck checks the numbers in a bond pitch against the issuer's SEC filings b
 
 ## See it work
 
-![PitchCheck's result for a pitch with three planted errors: three rows marked Differs, each with the pitch's number, the filing's number and a likely reason](demo.png)
+<div class="shot">
+<div class="frame">
+<div class="bar"><i></i><i></i><i></i><span>PitchCheck result</span></div>
+<img src="demo.png" alt="PitchCheck's result for a pitch with three planted errors: three rows marked Differs, each with the pitch's number, the filing's number and a likely reason">
+</div>
+<p class="cap">The screenshot shows my own pitch with three errors I planted to test the tool. They are synthetic.</p>
+</div>
 
-The screenshot shows my own pitch with three errors I planted to test the tool. They are synthetic.
+<div class="video">
+<div class="frame"><video controls preload="metadata" playsinline poster="demo-poster.jpg" src="demo.mp4"></video></div>
+<p class="cap">The 90-second demo. It runs the real pitch first, then the copy with planted errors. The screenshot and the video were recorded on December 3; the result page has been reworked and restyled since.</p>
+</div>
 
-[Watch the 90-second demo video](demo.mp4). It runs the real pitch first, then the copy with planted errors. · [Slides (PDF)](slides.pdf) · [Demo plan](https://github.com/gen-ai-lab-f26/arsh-project/blob/main/DEMO.md)
+[Watch the 90-second demo video](demo.mp4) · [Slides (PDF)](slides.pdf) · [Demo plan](https://github.com/gen-ai-lab-f26/arsh-project/blob/main/DEMO.md)
+{: .links}
 
 ## How it works
 
@@ -41,11 +50,11 @@ Baseline: a plain AI chat with the deck's text pasted in and no tools. The full 
 
 | Check | Baseline | PitchCheck |
 | --- | --- | --- |
-| 1. A clean real pitch gets no false flags, and its figures are confirmed against the latest filing | Fail: it could not see the latest filing | Pass: 9 figures confirmed, 0 flags |
-| 2. A clean real pitch with charts and tables | Fail: confirmed nothing | Pass: 27 figures confirmed, 0 flags |
-| 3. Three planted errors in deck 2 (synthetic) | Caught 2 of 3 | Pass: 3 of 3 |
-| 4. A units slip, a stale figure and a wrong total planted in deck 1 (synthetic) | Caught 2 of 3 | Pass: 3 of 3 in nine runs of nine, after two rounds of fixes |
-| 5. Meant to break it: a bank | Fail: confirmed nothing | Fail: found only net income; it is not built for banks and says so |
+| 1. A clean real pitch gets no false flags, and its figures are confirmed against the latest filing | <span class="pill fail">Fail</span> It could not see the latest filing | <span class="pill pass">Pass</span> 9 figures confirmed, 0 flags |
+| 2. A clean real pitch with charts and tables | <span class="pill fail">Fail</span> Confirmed nothing | <span class="pill pass">Pass</span> 27 figures confirmed, 0 flags |
+| 3. Three planted errors in deck 2 (synthetic) | <span class="pill part">Partial</span> Caught 2 of 3 | <span class="pill pass">Pass</span> 3 of 3 |
+| 4. A units slip, a stale figure and a wrong total planted in deck 1 (synthetic) | <span class="pill part">Partial</span> Caught 2 of 3 | <span class="pill pass">Pass</span> 3 of 3 in nine runs of nine, after two rounds of fixes |
+| 5. Meant to break it: a bank | <span class="pill fail">Fail</span> Confirmed nothing | <span class="pill fail">Fail</span> Found only net income; it is not built for banks and says so |
 
 ### Outside testers
 
@@ -59,15 +68,18 @@ Three fund members each ran a different kind of deck on December 3: a single-iss
 
 ## What it costs
 
-**Per run:** $0.048, measured by running it ten times across three real decks on December 3 and dividing the total ($0.48) by ten.
-
-**At 50 users:** about $10 a month. That is $0.048 a run × 4 runs a month × 50 users, plus $0 for hosting on a free tier.
+<div class="stats">
+<div class="stat"><b>$0.048</b><span><strong>Per run</strong>, measured by running it ten times across three real decks on December 3 and dividing the total ($0.48) by ten.</span></div>
+<div class="stat"><b>About $10</b><span><strong>A month at 50 users.</strong> That is $0.048 a run × 4 runs a month × 50 users, plus $0 for hosting on a free tier.</span></div>
+</div>
 
 ## Our call
 
-**Needs another round**
-
-It does one thing a plain chat cannot: it confirms a deck's reported figures against the latest filing in about a minute, with a link for each, for about 5 cents. But every error it has caught is one I planted, it took three rounds of fixes to catch all of those, and it does not handle banks or decks about two issuers. It is safe as a second pair of eyes before a vote. A clean result is not proof that a deck is right.
+<div class="verdict">
+<p class="label">Is it ready for real users?</p>
+<p class="word">Needs another round</p>
+<p>It does one thing a plain chat cannot: it confirms a deck's reported figures against the latest filing in about a minute, with a link for each, for about 5 cents. But every error it has caught is one I planted, it took three rounds of fixes to catch all of those, and it does not handle banks or decks about two issuers. It is safe as a second pair of eyes before a vote. A clean result is not proof that a deck is right.</p>
+</div>
 
 ## Build log
 
