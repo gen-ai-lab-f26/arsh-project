@@ -7,7 +7,7 @@
 <p class="status"><strong>Status, December 3:</strong> the full version is online. It reads a deck, lists the figures it claims and compares each with the issuer's SEC filings. It needs an access code. Three fund members have tested it.</p>
 </div>
 <figure class="report">
-<div class="report-bar"><span>Result</span><span class="mono">Sample · run of December 3</span></div>
+<div class="report-bar"><span>Result</span><span class="mono">Sample · run of December 8</span></div>
 <div class="report-body">
 <p class="report-title">Test copy of my pitch <span class="mono">3 planted errors</span></p>
 <p class="report-meta mono">PITCHCHECK RESULT <span>Filings to 2026-11-20</span> <span>10-Q filed 2026-11-04</span></p>
@@ -27,7 +27,7 @@
 </tbody>
 </table>
 </div>
-<figcaption>From a December 3 run on my own pitch with three errors I planted, redrawn here. The full result is in the screenshot below.</figcaption>
+<figcaption>From the December 8 run on my own pitch with three errors I planted, redrawn here. The full result is in the screenshot below.</figcaption>
 </figure>
 </section>
 
@@ -44,14 +44,14 @@
 <div class="shot">
 <div class="frame">
 <div class="bar"><i></i><i></i><i></i><span>PitchCheck result</span></div>
-<img src="demo.png" alt="PitchCheck's result for a pitch with three planted errors: three rows marked Differs, each with the pitch's number, the filing's number and a likely reason">
+<img src="demo.png" alt="PitchCheck's result for a pitch with three planted errors: three rows marked Differs, each with the pitch's number, the filing's number, the filing it was checked against and a likely reason">
 </div>
 <p class="cap">The screenshot shows my own pitch with three errors I planted to test the tool. They are synthetic.</p>
 </div>
 
 <div class="video">
 <div class="frame"><video controls preload="metadata" playsinline poster="demo-poster.jpg" src="demo.mp4"></video></div>
-<p class="cap">The 90-second demo. It runs the real pitch first, then the copy with planted errors. The screenshot and the video were recorded on December 3; the result page has been reworked and restyled since.</p>
+<p class="cap">The 90-second demo, recorded on December 8. It runs the real pitch first, then the copy with planted errors. The screenshot above is the second run.</p>
 </div>
 
 [Watch the 90-second demo video](demo.mp4) · [Slides (PDF)](slides.pdf) · [Demo plan](https://github.com/gen-ai-lab-f26/arsh-project/blob/main/DEMO.md)
