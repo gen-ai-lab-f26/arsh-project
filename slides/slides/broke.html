@@ -1,21 +1,13 @@
 <section id="broke" data-transition="fade">
 <p class="kicker">What broke in testing</p>
 <h2>It skipped the wrong numbers</h2>
-<div class="cols">
-<div class="stack">
-<h3>What happened</h3>
-<p>On a deck with three planted errors, it flagged all three in one run and only one in the next.</p>
-<h3>Why</h3>
-<p>My prompt said to leave a figure out if unsure. A wrong number looks unsure, so it was the first thing dropped.</p>
+<div class="grid4">
+<div class="col"><h3>What happened</h3><p>On a deck with three planted errors, it flagged all three in one run and only one in the next.</p></div>
+<div class="col"><h3>What I changed</h3><p>The prompt now says never to skip a figure because it looks wrong. The deck is read three times and the lists are pooled.</p></div>
+<div class="col"><h3>Why</h3><p>My prompt said to leave a figure out if unsure. A wrong number looks unsure, so it was the first thing dropped.</p></div>
+<div class="col"><h3>Result</h3><p>Every planted error flagged in the last ten runs. Three readings added one false flag on a clean deck, fixed with a rule in code.</p></div>
 </div>
-<div class="stack">
-<h3>What I changed</h3>
-<p>The prompt now says never to skip a figure because it looks wrong. The deck is read three times and the lists are pooled.</p>
-<h3>Result</h3>
-<p>Every planted error flagged in the last ten runs. Three readings added one false flag on a clean deck, fixed with a rule in code.</p>
-</div>
-</div>
-<div class="spacer"></div>
-<p class="foot">Three fund members tested it on three decks. They could not tell what a result had and had not checked, so the result page now says: the filing behind every line, and a "Not checked" list.</p>
+<div class="band"><h3>From the testers</h3><p>Three fund members tested it on three decks. They could not tell what a result had and had not checked, so the result page now says: the filing behind every line, and a “Not checked” list.</p></div>
+<footer class="folio"><span><b>PitchCheck</b> · What broke</span><span>06 / 08</span></footer>
 <aside>40 seconds. This is the one thing that broke. The failure was silent: the tool did not flag a wrong number, it just never listed it. The fix was in the prompt and in reading the deck three times. Two readings were not enough: the live page still missed one. Three readings caught everything but raised a false flag on a clean deck, which a rule in code now stops. The claim says nine in ten, not every. Then the testers: three fund members ran three different decks. The upload was easy. Reading the result was not: they could not tell which filing a line came from or what was left unchecked. One had a two-issuer deck and had to upload it twice, which is still not fixed.</aside>
 </section>

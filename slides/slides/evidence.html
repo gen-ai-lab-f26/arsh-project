@@ -2,14 +2,15 @@
 <p class="kicker">Evidence</p>
 <h2>Five checks against a plain chat</h2>
 <table>
-<tr><th>Check</th><th>Plain AI chat</th><th>PitchCheck</th></tr>
-<tr><td>1. Clean real pitch (healthcare)</td><td><span class="fail">Fail.</span> Could not see the latest filing</td><td><span class="pass">Pass.</span> 9 figures confirmed, 0 flags</td></tr>
-<tr><td>2. Clean real pitch with charts (technology)</td><td><span class="fail">Fail.</span> Confirmed nothing</td><td><span class="pass">Pass.</span> 27 figures confirmed, 0 flags</td></tr>
-<tr><td>3. Three planted errors (synthetic)</td><td><span class="part">2 of 3.</span> Only where the deck contradicts itself</td><td><span class="pass">Pass.</span> 3 of 3</td></tr>
-<tr><td>4. Units slip, stale figure, wrong total (synthetic)</td><td><span class="part">2 of 3</span></td><td><span class="pass">Pass.</span> 3 of 3 in nine runs of nine, after two fixes</td></tr>
-<tr><td>5. Meant to break it: a bank</td><td><span class="fail">Fail.</span> Confirmed nothing</td><td><span class="fail">Fail.</span> Net income only. Not built for banks</td></tr>
+<tr><th>Check</th><th>Plain AI chat</th><th class="us">PitchCheck</th></tr>
+<tr><td>1. Clean real pitch (healthcare)</td><td><span class="pill fail">Fail</span>Could not see the latest filing</td><td class="us"><span class="pill pass">Pass</span>9 figures confirmed, 0 flags</td></tr>
+<tr><td>2. Clean real pitch with charts (technology)</td><td><span class="pill fail">Fail</span>Confirmed nothing</td><td class="us"><span class="pill pass">Pass</span>27 figures confirmed, 0 flags</td></tr>
+<tr><td>3. Three planted errors (synthetic)</td><td><span class="pill part">2 of 3</span>Only where the deck contradicts itself</td><td class="us"><span class="pill pass">Pass</span>3 of 3</td></tr>
+<tr><td>4. Units slip, stale figure, wrong total (synthetic)</td><td><span class="pill part">2 of 3</span></td><td class="us"><span class="pill pass">Pass</span>3 of 3 in nine runs of nine, after two fixes</td></tr>
+<tr><td>5. Meant to break it: a bank</td><td><span class="pill fail">Fail</span>Confirmed nothing</td><td class="us"><span class="pill fail">Fail</span>Net income only. Not built for banks</td></tr>
 </table>
 <div class="spacer"></div>
 <p class="foot">Same model for both (Gemini 3.8 Flash). Full log: TEST_LOG.md in the repo.</p>
+<footer class="folio"><span><b>PitchCheck</b> · Evidence</span><span>05 / 08</span></footer>
 <aside>30 seconds. The baseline is the same model with the deck pasted in and no tools. It never confirmed a latest-quarter figure. On planted errors it caught four of six, only the ones the deck contradicts somewhere else. PitchCheck now flags all six: 30 of 30 over its last ten runs, after two rounds of fixes. Be honest about check 5: it does not work for banks, and the page says so.</aside>
 </section>
