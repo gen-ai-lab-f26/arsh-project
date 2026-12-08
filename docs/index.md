@@ -1,12 +1,35 @@
-# PitchCheck
-
-PitchCheck checks the numbers in a bond pitch against the issuer's SEC filings before a student fund's investment committee votes on it.
-
-[See it work](#see-it-work) [Try it](https://arsh-project.onrender.com) [Code](https://github.com/gen-ai-lab-f26/arsh-project)
-{: .actions}
-
-**Status, December 3:** the full version is online. It reads a deck, lists the figures it claims and compares each with the issuer's SEC filings. It needs an access code. Three fund members have tested it.
-{: .status}
+<section class="hero">
+<div class="hero-copy">
+<p class="eyebrow">PitchCheck · Final project</p>
+<h1>Check the numbers before the committee votes.</h1>
+<p class="lede">PitchCheck checks the numbers in a bond pitch against the issuer's SEC filings before a student fund's investment committee votes on it.</p>
+<p class="actions"><a href="https://arsh-project.onrender.com">Try it</a><a href="#see-it-work">See it work</a><a href="https://github.com/gen-ai-lab-f26/arsh-project">Code</a></p>
+<p class="status"><strong>Status, December 3:</strong> the full version is online. It reads a deck, lists the figures it claims and compares each with the issuer's SEC filings. It needs an access code. Three fund members have tested it.</p>
+</div>
+<figure class="report">
+<div class="report-bar"><span>Result</span><span class="mono">Sample · run of December 3</span></div>
+<div class="report-body">
+<p class="report-title">Test copy of my pitch <span class="mono">3 planted errors</span></p>
+<p class="report-meta mono">PITCHCHECK RESULT <span>Filings to 2026-11-20</span> <span>10-Q filed 2026-11-04</span></p>
+<div class="strip">
+<div><span class="k">Checked</span><b>10</b><span class="s">Figures tied to a filing</span></div>
+<div><span class="k">Differ</span><b class="neg">3</b><span class="s">More than 1% off</span></div>
+<div><span class="k">Match</span><b>7</b><span class="s">Within 1% or rounding</span></div>
+<div><span class="k">Not checked</span><b>6</b><span class="s">Non-GAAP, listed</span></div>
+</div>
+<table class="rows">
+<thead><tr><th>Status</th><th>Figure</th><th class="n">Pitch</th><th class="n">Filing</th><th class="n">Gap</th></tr></thead>
+<tbody>
+<tr class="bad"><td>Differs</td><td>Cash from operations<span class="sub">Year to date, 2026-09-30</span></td><td class="n">$10.6bn</td><td class="n">$15.32bn</td><td class="n">−30.8%</td></tr>
+<tr class="bad"><td>Differs</td><td>Long-term debt<span class="sub">At 2026-09-30</span></td><td class="n">$67.0bn</td><td class="n">$60.68bn</td><td class="n">+10.4%</td></tr>
+<tr class="bad"><td>Differs</td><td>Q3 revenue<span class="sub">Looks like a units slip</span></td><td class="n">$108.4m</td><td class="n">$108,399m</td><td class="n">−99.9%</td></tr>
+<tr><td>Matches</td><td>Cash from operations<span class="sub">Nine months, a year earlier</span></td><td class="n">$7.2bn</td><td class="n">$7.25bn</td><td class="n"></td></tr>
+</tbody>
+</table>
+</div>
+<figcaption>From a December 3 run on my own pitch with three errors I planted, redrawn here. The full result is in the screenshot below.</figcaption>
+</figure>
+</section>
 
 ## Who it's for
 
