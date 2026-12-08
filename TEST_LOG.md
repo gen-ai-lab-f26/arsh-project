@@ -129,3 +129,8 @@ Found while building the SEC lookup (November 25):
 - **Not every run lists every figure.** The model that reads the deck can skip a figure on one run and list it on the next. Reading twice helps but does not remove it.
 - **Two issuers in one deck.** The tool takes one ticker per run and cannot tell two issuers' figures apart. A tester had to upload a pair-trade deck twice.
 - **Vendor definitions.** A pitch built on a data vendor's revenue ran 0.3% to 0.6% under the filings in all four periods checked, which is under the 1% line but systematic.
+
+Found while restyling (December 8):
+
+- **The new look has not been run with a deck.** The upload page, the result page, the Product Page and the slides were restyled on December 8. The words and the checks are the same. `checks/check_page.py` (15 of 15) and `checks/check_sec.py` pass, and the pages were looked at in a browser at desktop and phone widths, built from the fixed test figures in `checks/check_page.py`. No deck has been sent through the restyled live page, so the video and the screenshot on the Product Page still show the December 3 layout.
+- **The sample result at the top of the Product Page is drawn, not captured.** It repeats four rows and the counts from the December 3 run on the planted-error copy, set in the current style. The screenshot under it is the real capture.
