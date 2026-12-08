@@ -50,6 +50,7 @@
 
   main { max-width: 1200px; margin: 0 auto; padding: 0 32px 120px; }
   main > :not(.hero):not(.shot):not(.video) { max-width: 720px; }
+  main > table, main > .stats, main > .verdict { max-width: 980px !important; }
 
   /* Hero */
   .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; padding: 88px 0 72px; }
@@ -107,7 +108,7 @@
   h2 {
     counter-increment: sec;
     font: 650 clamp(30px, 3.6vw, 40px)/1.1 var(--serif); letter-spacing: -.018em;
-    margin: 96px 0 20px; padding-top: 20px; border-top: 1px solid var(--rule); max-width: none !important;
+    margin: 96px 0 20px; padding-top: 20px; border-top: 1px solid var(--rule); max-width: 980px !important;
   }
   h2::before { content: counter(sec, decimal-leading-zero) " /"; display: block; font: 500 11.5px/1 var(--mono); letter-spacing: .1em; color: var(--muted); margin-bottom: 18px; }
   h3 { font: 650 21px/1.25 var(--serif); letter-spacing: -.01em; margin: 40px 0 8px; }
@@ -139,7 +140,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.45; margin: 20px 0 8px; }
   th, td { text-align: left; padding: 12px 18px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
   thead th { font: 500 10.5px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
-  td:first-child { width: 36%; }
+  td:first-child { width: 40%; }
   .pill { display: inline-block; font: 500 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 4px 6px; margin-right: 7px; vertical-align: 1px; white-space: nowrap; }
   .pass { background: var(--green-t); color: var(--green); }
   .fail { background: var(--red-t); color: var(--red); }

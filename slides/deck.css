@@ -90,3 +90,12 @@ th.us{padding-left:24px}
 .verdict{font-family:var(--serif);font-size:150px;font-weight:650;line-height:.95;letter-spacing:-.03em;margin:0 0 64px 0}
 .bottomline{font-family:var(--serif);font-weight:650;font-size:48px;line-height:1.2;letter-spacing:-.012em;border-top:1px solid var(--line);padding-top:36px}
 .bottomline .no{color:var(--mark)}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+.strip>div{padding:22px 28px 24px 0}
+.strip>div+div{border-left:1px solid var(--line);padding-left:28px}
+.strip .k{display:block;font-family:var(--mono);font-size:17px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.strip b{display:block;font-family:var(--mono);font-size:54px;font-weight:500;letter-spacing:-.03em;line-height:1;margin:18px 0 14px}
+.strip .s{display:block;font-size:21px;line-height:1.35;color:var(--muted)}
+#cost h2{margin-bottom:44px}
+#cost .figure{font-size:120px}
+#cost .quote{max-width:1400px}
