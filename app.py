@@ -31,33 +31,106 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 app = FastAPI(title="PitchCheck", docs_url=None, redoc_url=None)
 
 STYLE = """
-body{font:16px/1.5 system-ui,sans-serif;max-width:920px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
-h1{margin-bottom:.2rem} .sub{color:#555;margin-top:0}
-label{display:block;margin:.9rem 0 .2rem;font-weight:600}
-input{font:inherit;padding:.4rem;width:100%;max-width:26rem;box-sizing:border-box}
-button{font:inherit;margin-top:1.2rem;padding:.5rem 1.2rem;cursor:pointer}
-table{border-collapse:collapse;width:100%;margin-top:1rem;font-size:14px}
-th,td{border-bottom:1px solid #ddd;padding:.35rem .5rem;text-align:left;vertical-align:top}
-td.n{text-align:right;font-variant-numeric:tabular-nums} .note{color:#666;font-size:13px}
-.box{background:#f5f5f5;border-left:4px solid #888;padding:.6rem .9rem;margin:1rem 0}
-.err{border-color:#b00020;background:#fdecee}
-tr.differs td{background:#fdecee} tr.matches td:first-child{color:#17692d}
-.q{color:#555;font-size:13px} .hint{font-weight:600;margin:.2rem 0}
-.tag{display:inline-block;font-size:12px;border:1px solid #888;border-radius:4px;padding:0 .35rem;margin:.2rem 0}
-ul{margin:.4rem 0 0 1.2rem;padding:0}
-.warn{border-color:#b45f06;background:#fff4e5}
-@media print{form,button,a[href='/']{display:none}}
+:root{--ink:#151a22;--ink2:#3b414c;--muted:#6b7079;--paper:#faf9f5;--panel:#f1efe8;--line:#e1ddd2;
+--red:#b42318;--red-t:#fbeceb;--green:#1f6b45;--green-t:#e8f3ec;--amber:#8a5a00;--amber-t:#f8efd9;
+--serif:'Newsreader',Georgia,serif;--sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+--mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+::selection{background:#f2c300}
+.top{border-bottom:1px solid var(--line)}
+.top div{max-width:1200px;margin:0 auto;padding:15px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.top span{font:11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+main{max-width:1200px;margin:0 auto;padding:0 32px 96px}
+a{color:inherit;text-decoration-color:rgba(21,26,34,.4);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink)}
+.k{display:block;font:500 11px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+
+/* Upload page */
+.start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:72px;align-items:start;padding-top:72px}
+h1{font:650 clamp(36px,4.3vw,54px)/1.05 var(--serif);letter-spacing:-.022em;margin:18px 0 20px;text-wrap:balance}
+.sub{font-size:18px;line-height:1.55;color:var(--ink2);margin:0 0 36px;max-width:520px}
+.facts{border-top:1px solid var(--ink);max-width:560px}
+.facts div{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--ink2)}
+.facts .k{padding-top:5px}
+form{background:#fff;border:1px solid var(--line);padding:26px 26px 28px;box-shadow:0 30px 60px -40px rgba(21,26,34,.35)}
+form .k.head{padding-bottom:16px;border-bottom:1px solid var(--ink);color:var(--ink)}
+label{display:block;margin:20px 0 7px;font:500 11px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+input{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:0;background:var(--paper);color:var(--ink)}
+input[type=file]{padding:9px;font-size:14px}
+input::file-selector-button{font:500 13px var(--sans);margin-right:12px;padding:6px 10px;border:1px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+input:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.note{color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:5px}
+button{font:550 15px/1 var(--sans);padding:13px 20px;border:1px solid var(--ink);border-radius:0;background:var(--ink);color:var(--paper);cursor:pointer}
+form button{width:100%;margin-top:26px}
+button:disabled{background:var(--panel);color:var(--ink);cursor:progress}
+button.ghost{background:transparent;color:var(--ink);font-size:14px;padding:10px 14px}
+button.ghost:hover{background:var(--ink);color:var(--paper)}
+.box{background:#fff;border:1px solid var(--line);border-left:3px solid var(--ink);padding:14px 18px;margin:16px 0;max-width:900px}
+.err{border-left-color:var(--red);background:var(--red-t);color:#7a1810;max-width:none;margin:28px 0 -36px}
+.warn{border-left-color:#f2c300;background:#fff}
+@media(max-width:900px){.start{grid-template-columns:1fr;gap:40px;padding-top:44px}.top span{display:none}}
+
+/* Result page */
+.rhead{padding:56px 0 0}
+h2{font:650 clamp(28px,3.4vw,40px)/1.1 var(--serif);letter-spacing:-.018em;margin:14px 0 10px}
+.meta{font:12px/1.5 var(--mono);color:var(--muted);margin:0 0 26px}
+.meta span{margin-right:18px;white-space:nowrap}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line);margin:0 0 22px;max-width:900px}
+.strip>div{padding:14px 16px 16px 0}
+.strip>div+div{border-left:1px solid var(--line);padding-left:16px}
+.strip b{display:block;font:500 34px/1 var(--mono);letter-spacing:-.02em;margin:10px 0 8px}
+.strip b.neg{color:var(--red)}
+.strip i{display:block;font-style:normal;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.how{max-width:900px;color:var(--ink2);font-size:14.5px}
+ul{margin:.5rem 0 0;padding:0;list-style:none;font-size:14.5px}
+ul li{padding:5px 0 5px 18px;position:relative;border-top:1px solid var(--line)}
+ul li:before{content:'';position:absolute;left:2px;top:1.05em;width:8px;height:1px;background:var(--ink)}
+table{border-collapse:collapse;width:100%;margin-top:22px;font-size:13.5px;line-height:1.45;background:#fff;border:1px solid var(--line)}
+th{font:500 10.5px/1.25 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:11px 14px;border-bottom:1px solid var(--ink);white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:11px 14px;text-align:left;vertical-align:top}
+td:first-child{font:500 12px/1.6 var(--mono);white-space:nowrap}
+td.n{text-align:right;font:13px/1.6 var(--mono);white-space:nowrap}
+tr.differs td{background:var(--red-t)}
+tr.differs td:first-child{color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
+tr.matches td:first-child{color:var(--green)}
+tr.not td:first-child{color:var(--amber)}
+tr.differs td.n:nth-child(5){color:var(--red);font-weight:500}
+td:nth-child(2){min-width:176px}
+td a{white-space:nowrap}
+.q{color:var(--muted);font-size:12.5px}
+.hint{font-weight:600;margin:.25rem 0 0}
+.tag{display:inline-block;font:11px/1.35 var(--mono);background:var(--panel);padding:4px 6px;margin:.3rem 0 .1rem}
+td .note{max-width:260px}
+.back{margin-top:28px}
+@media(max-width:900px){.strip{grid-template-columns:1fr 1fr}.strip>div:nth-child(3){border-left:0;padding-left:0}
+.strip>div:nth-child(n+3){border-top:1px solid var(--line)}table{display:block;overflow-x:auto}main{padding:0 18px 72px}.top div{padding:14px 18px}}
+@media print{.top,form,button,a[href='/']{display:none}body{background:#fff}main{padding:0}}
 """
+
+
+FONTS = (
+    "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400..700"
+    "&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap"
+)
+MARK = (
+    "<svg width='17' height='17' viewBox='0 0 16 16' aria-hidden='true'><rect width='16' height='16' "
+    "fill='#151a22'/><path d='M4 8.4l2.7 2.7L12 5.4' stroke='#faf9f5' stroke-width='1.8' fill='none'/></svg>"
+)
 
 
 def page(body: str) -> HTMLResponse:
     return HTMLResponse(
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-        f"<title>PitchCheck</title><style>{STYLE}</style></head><body>"
-        "<h1>PitchCheck</h1>"
-        "<p class='sub'>Check the numbers in a bond pitch against the issuer's SEC filings.</p>"
-        f"{body}</body></html>"
+        "<title>PitchCheck</title>"
+        "<link rel='preconnect' href='https://fonts.googleapis.com'>"
+        "<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>"
+        f"<link href='{FONTS}' rel='stylesheet'><style>{STYLE}</style></head><body>"
+        f"<header class='top'><div><a class='brand' href='/'>{MARK}PitchCheck</a>"
+        "<span>Bond pitch figures against SEC filings</span></div></header>"
+        f"<main>{body}</main></body></html>"
     )
 
 
@@ -65,14 +138,25 @@ def form(error: str = "") -> str:
     need_code = bool(os.environ.get("ACCESS_CODE"))
     return (
         (f"<div class='box err'>{escape(error)}</div>" if error else "")
-        + "<div class='box'>Upload a bond pitch for a US company. PitchCheck lists the "
-        "revenue, income, cash flow, cash and debt figures it states and compares each with "
-        "the company's SEC filings. It takes up to a minute. Your deck's text is sent to an "
-        "outside AI model (through OpenRouter) to list its numbers. PitchCheck does not "
-        "store your deck. It does not check prices, spreads, ratings, ratios or segments, "
-        "and it is not built for banks. One company per run: on a deck about two issuers it "
-        "cannot yet tell their numbers apart.</div>"
-        "<form method='post' action='/check' enctype='multipart/form-data'>"
+        + "<div class='start'><div>"
+        "<span class='k'>PitchCheck</span>"
+        "<h1>Check the numbers before the committee votes.</h1>"
+        "<p class='sub'>Check the numbers in a bond pitch against the issuer's SEC filings.</p>"
+        "<div class='facts'>"
+        "<div><span class='k'>What it does</span><span>Upload a bond pitch for a US company. "
+        "PitchCheck lists the revenue, income, cash flow, cash and debt figures it states and "
+        "compares each with the company's SEC filings. It takes up to a minute.</span></div>"
+        "<div><span class='k'>Your deck</span><span>Your deck's text is sent to an outside AI "
+        "model (through OpenRouter) to list its numbers. PitchCheck does not store your "
+        "deck.</span></div>"
+        "<div><span class='k'>Not checked</span><span>It does not check prices, spreads, "
+        "ratings, ratios or segments, and it is not built for banks. One company per run: on a "
+        "deck about two issuers it cannot yet tell their numbers apart.</span></div>"
+        "</div></div>"
+        "<form method='post' action='/check' enctype='multipart/form-data' "
+        "onsubmit=\"var b=this.querySelector('button');b.disabled=true;"
+        "b.textContent='Checking. This takes up to a minute.'\">"
+        "<span class='k head'>New check</span>"
         "<label for='deck'>Pitch deck (.pptx or .pdf)</label>"
         "<input id='deck' name='deck' type='file' accept='.pptx,.pdf,.txt' required>"
         "<label for='ticker'>Issuer's stock ticker</label>"
@@ -86,7 +170,7 @@ def form(error: str = "") -> str:
             if need_code
             else ""
         )
-        + "<br><button type='submit'>Check</button></form>"
+        + "<button type='submit'>Check</button></form></div>"
     )
 
 
@@ -207,21 +291,35 @@ def result_html(name: str, financial: bool, rows: list[dict], dropped_claims: li
         if loose
         else ""
     )
+    def cell(label: str, count: int, sub: str, css: str = "") -> str:
+        return f"<div><span class='k'>{label}</span><b class='{css}'>{count}</b><i>{sub}</i></div>"
+
+    strip = (
+        "<div class='strip'>"
+        + cell("Checked", checked, "Figures looked up in a filing")
+        + cell("Differ", counts["differs"], "More than 1% from the filing", "neg" if counts["differs"] else "")
+        + cell("Match", counts["matches"], "Within 1% or rounding")
+        + cell("Not checked", counts["not found"] + counts["not a filing figure"], "Not in filings, or non-GAAP")
+        + "</div>"
+    )
     return (
+        "<div class='rhead'><span class='k'>PitchCheck result</span>"
         f"<h2>{escape(name)}</h2>"
+        f"<p class='meta'><span>SEC filings made on or before {escape(as_of)}</span></p></div>"
         + bank
+        + strip
         + f"<div class='box'>{escape(summary)} <b>{escape(caution)}</b></div>"
         + unchecked_list(rows)
-        + "<p>A figure matches when it is within 1% of the filing or within the rounding of the "
+        + "<p class='how'>A figure matches when it is within 1% of the filing or within the rounding of the "
         "number as written. \"Checked against\" names the filing each figure came from; a tag "
         "marks a figure PitchCheck worked out from several filed numbers. Look at each row "
         "marked \"Differs\", open its filing link, and decide whether the pitch needs to change. "
         "PitchCheck never changes your deck.</p>"
-        "<p><button onclick='window.print()'>Print or save as PDF</button></p>"
+        "<p><button class='ghost' onclick='window.print()'>Print or save as PDF</button></p>"
         + results_table(rows)
         + dropped
         + f"<p class='note'>{escape(read_line)}</p>"
-        + "<p><a href='/'>Check another deck</a></p>"
+        + "<p class='back'><a href='/'>Check another deck</a></p>"
     )
 
 
